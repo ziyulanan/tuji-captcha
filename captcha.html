@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src https://challenges.cloudflare.com 'unsafe-inline'; frame-src https://challenges.cloudflare.com; connect-src https://challenges.cloudflare.com; style-src 'unsafe-inline'; img-src data: https://challenges.cloudflare.com; base-uri 'none'">
+<title>人机验证</title>
+<style>
+html,body{margin:0;padding:0;background:transparent;overflow:hidden}
+#captcha{display:flex;justify-content:center;align-items:center;min-height:70px;padding:2px 0}
+</style>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+</head>
+<body>
+<div id="captcha"></div>
+<script>
+(function () {
+  var rendered = false;
+  function reportHeight() {
+    try {
+      var height = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight, 72);
+      if (window.TujiCaptcha && window.TujiCaptcha.onHeight) window.TujiCaptcha.onHeight(Math.ceil(height));
+    } catch (e) {}
+  }
+  function notify(method, value) {
+    try { if (window.TujiCaptcha && window.TujiCaptcha[method]) window.TujiCaptcha[method](value || ""); } catch (e) {}
+  }
+  function render() {
+    if (rendered || !window.turnstile) return;
+    rendered = true;
+    try {
+      window.turnstile.render("#captcha", {
+        sitekey: "0x4AAAAAAG5Qw-Npit7vW9Wi",
+        theme: "light",
+        language: "zh-cn",
+        appearance: "always",
+        callback: function (token) {
+          document.title = "验证成功";
+          notify("onToken", token);
+          setTimeout(reportHeight, 100);
+        },
+        "error-callback": function (code) {
+          document.title = "验证失败";
+          notify("onError", String(code || "error"));
+        },
+        "expired-callback": function () {
+          document.title = "验证已过期";
+          notify("onExpired", "");
+        },
+        "timeout-callback": function () {
+          document.title = "验证超时";
+          notify("onExpired", "");
+        }
+      });
+    } catch (e) {
+      document.title = "渲染失败";
+      notify("onError", "render_failed");
+    }
+    setTimeout(reportHeight, 300);
+  }
+  (function wait() {
+    if (window.turnstile) render(); else setTimeout(wait, 120);
+  })();
+  setInterval(reportHeight, 500);
+  window.addEventListener("load", reportHeight);
+  window.addEventListener("resize", reportHeight);
+})();
+</script>
+</body>
+</html>
